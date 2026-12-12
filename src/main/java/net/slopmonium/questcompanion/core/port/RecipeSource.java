@@ -13,7 +13,8 @@ public interface RecipeSource {
 
     Optional<StackInfo> stack(String stackHandle);
 
-    Optional<RecipePage> recipes(String stackHandle, RecipeMode mode, int page, int pageSize);
+    /** @param category a category id from {@link net.slopmonium.questcompanion.core.domain.RecipePage#categories()}, or null for all */
+    Optional<RecipePage> recipes(String stackHandle, RecipeMode mode, String category, int page, int pageSize);
 
     /** Searches the item index by display name. */
     List<StackRef> search(String query, int limit);

@@ -1,6 +1,7 @@
 package net.slopmonium.questcompanion.core;
 
 import net.slopmonium.questcompanion.core.domain.QuestStatus;
+import net.slopmonium.questcompanion.core.domain.RichText;
 import net.slopmonium.questcompanion.core.domain.StackRef;
 import net.slopmonium.questcompanion.core.json.JsonWriter;
 import org.junit.jupiter.api.Test;
@@ -14,8 +15,8 @@ class JsonWriterTest {
 
     @Test
     void writesRecordsEnumsAndCollections() {
-        String json = JsonWriter.write(List.of(new StackRef("s1", "Iron \"Ingot\"", "item", 3, 0.5f), QuestStatus.IN_PROGRESS));
-        assertEquals("[{\"handle\":\"s1\",\"name\":\"Iron \\\"Ingot\\\"\",\"kind\":\"item\",\"amount\":3,\"chance\":0.5},\"in_progress\"]", json);
+        String json = JsonWriter.write(List.of(new StackRef("s1", RichText.plain("Iron \"Ingot\""), "item", 3, 0.5f), QuestStatus.IN_PROGRESS));
+        assertEquals("[{\"handle\":\"s1\",\"name\":{\"plain\":\"Iron \\\"Ingot\\\"\",\"spans\":[{\"text\":\"Iron \\\"Ingot\\\"\",\"color\":null,\"bold\":false,\"italic\":false,\"underlined\":false,\"strikethrough\":false,\"obfuscated\":false}]},\"kind\":\"item\",\"amount\":3,\"chance\":0.5},\"in_progress\"]", json);
     }
 
     @Test

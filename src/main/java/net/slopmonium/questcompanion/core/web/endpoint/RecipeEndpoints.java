@@ -33,7 +33,8 @@ public final class RecipeEndpoints {
         }
         int page = Math.max(0, request.intParam("page").orElse(0));
         int size = clamp(request.intParam("size").orElse(DEFAULT_PAGE_SIZE), 1, MAX_PAGE_SIZE);
-        return recipes.recipes(request.tail(), mode, page, size).<Response>map(Response::json).orElseGet(Response::notFound);
+        String category = request.param("category", null);
+        return recipes.recipes(request.tail(), mode, category, page, size).<Response>map(Response::json).orElseGet(Response::notFound);
     }
 
     public Response search(Request request) {

@@ -56,6 +56,7 @@ final class EmiPaintings implements PaintingProvider {
             @Override public int width() { return layout.width() + pad * 2; }
             @Override public int height() { return layout.height() + pad * 2; }
             @Override public int background() { return RECIPE_BACKGROUND; }
+            @Override public boolean needsWindowSpace() { return true; }
 
             @Override
             public void paint(GuiGraphics graphics) {

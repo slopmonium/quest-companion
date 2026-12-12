@@ -136,4 +136,6 @@ recipe("r_ebf_dust", 112, 54, [(0, 0, "item", "s_steel_dust", ""), (72, 0, "item
        [(44, 0)], gt_text(120, 40, "1,000"))
 recipe("r_nuggets", 116, 54, [(x * 18, y * 18, "item", "s_steel_nugget", "") for y in range(3) for x in range(3)] + [(90, 14, "big", "s_steel_ingot", "")],
        [(62, 17)], [])
+recipe("r_macerate", 112, 54, [(0, 0, "item", "s_steel_ingot", ""), (72, 0, "item", "s_steel_dust", ""), (90, 0, "item", "s_steel_dust", "")],
+       [(44, 0)], [(0, 24, "Usage: 2 EU/t (ULV)"), (0, 34, "Duration: 4.5 secs"), (0, 44, "Chance: 10% (+0.5%/tier)")])
 print("wrote", len(list(OUT.glob("*.png"))), "images to", OUT)

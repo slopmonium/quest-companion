@@ -1,5 +1,7 @@
 package net.slopmonium.questcompanion.integration.ftbquests;
 
+import net.slopmonium.questcompanion.core.domain.RichText;
+import net.slopmonium.questcompanion.client.text.RichTexts;
 import dev.ftb.mods.ftbquests.quest.Chapter;
 import dev.ftb.mods.ftbquests.quest.Movable;
 import dev.ftb.mods.ftbquests.quest.Quest;
@@ -37,15 +39,15 @@ final class ChapterMapper {
             link.getQuest().filter(q -> link.isVisible(team) && q.isVisible(team))
                     .ifPresent(target -> nodes.add(node(team, link, target, link)));
         }
-        List<String> subtitle = chapter.getRawSubtitle().stream().map(raw -> TextUtils.parseRawText(raw).getString()).toList();
-        return new ChapterView(QuestIds.id(chapter), chapter.getTitle().getString(), subtitle, nodes, edges(shown));
+        List<RichText> subtitle = chapter.getRawSubtitle().stream().map(raw -> RichTexts.of(TextUtils.parseRawText(raw))).toList();
+        return new ChapterView(QuestIds.id(chapter), RichTexts.of(chapter.getTitle()), subtitle, nodes, edges(shown));
     }
 
     private QuestNode node(TeamData team, Movable placed, Quest quest, QuestLink link) {
         double size = placed.getWidth() > 0 ? placed.getWidth() : quest.getChapter().getDefaultQuestSize();
         return new QuestNode(
                 link == null ? QuestIds.id(quest) : QuestIds.id(link),
-                quest.getTitle().getString(),
+                RichTexts.of(quest.getTitle()),
                 QuestIds.iconHandle(quest),
                 placed.getX(), placed.getY(), size, placed.getShape(),
                 statuses.status(team, quest),

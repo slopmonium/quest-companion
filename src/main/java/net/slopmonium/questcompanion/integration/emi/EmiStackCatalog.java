@@ -1,5 +1,7 @@
 package net.slopmonium.questcompanion.integration.emi;
 
+import net.slopmonium.questcompanion.core.domain.RichText;
+import net.slopmonium.questcompanion.client.text.RichTexts;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import net.slopmonium.questcompanion.client.session.HandleRegistry;
@@ -50,7 +52,13 @@ public final class EmiStackCatalog implements StackCatalog {
     private StackRef of(EmiStack stack, long amount, float chance) {
         // One handle per distinct stack regardless of amount, so the same item always maps to the same URL.
         EmiStack key = stack.copy().setAmount(1).setChance(1f);
-        return new StackRef(handles.handleOf(key), stack.getName().getString(), kindOf(stack), amount, chance);
+        return new StackRef(handles.handleOf(key), nameOf(stack), kindOf(stack), amount, chance);
+    }
+
+    /** Items get their tooltip-style name (rarity colour); everything else uses EMI's name. */
+    private static RichText nameOf(EmiStack stack) {
+        ItemStack item = stack.getItemStack();
+        return item.isEmpty() ? RichTexts.of(stack.getName()) : RichTexts.itemName(item);
     }
 
     private static String kindOf(EmiStack stack) {

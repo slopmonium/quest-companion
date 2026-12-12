@@ -12,7 +12,7 @@ import java.net.InetSocketAddress;
 final class EndpointHandler implements HttpHandler {
 
     private static final String CONTENT_SECURITY_POLICY =
-            "default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; "
+            "default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self' ws://127.0.0.1:* ws://localhost:*; "
                     + "frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
     private final String prefix;
