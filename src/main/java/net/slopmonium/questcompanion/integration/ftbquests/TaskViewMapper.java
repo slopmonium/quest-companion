@@ -1,5 +1,6 @@
 package net.slopmonium.questcompanion.integration.ftbquests;
 
+import net.slopmonium.questcompanion.client.text.RichTexts;
 import dev.ftb.mods.ftbquests.quest.TeamData;
 import dev.ftb.mods.ftbquests.quest.reward.ItemReward;
 import dev.ftb.mods.ftbquests.quest.reward.Reward;
@@ -28,13 +29,13 @@ final class TaskViewMapper {
 
     TaskView task(TeamData team, Task task) {
         String progress = task.formatProgress(team, team.getProgress(task)) + " / " + task.formatMaxProgress();
-        return new TaskView(QuestIds.id(task), task.getTitle().getString(), QuestIds.iconHandle(task),
+        return new TaskView(QuestIds.id(task), RichTexts.of(task.getTitle()), QuestIds.iconHandle(task),
                 task.getType().getTypeId().toString(), progress, team.isCompleted(task), stacksOf(task));
     }
 
     RewardView reward(Reward reward) {
         StackRef stack = reward instanceof ItemReward item && !item.getItem().isEmpty() ? stacks.ofItem(item.getItem()) : null;
-        return new RewardView(reward.getTitle().getString(), QuestIds.iconHandle(reward), stack);
+        return new RewardView(RichTexts.of(reward.getTitle()), QuestIds.iconHandle(reward), stack);
     }
 
     private List<StackRef> stacksOf(Task task) {

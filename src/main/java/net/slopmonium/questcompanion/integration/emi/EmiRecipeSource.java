@@ -5,12 +5,14 @@ import dev.emi.emi.api.recipe.EmiRecipe;
 import dev.emi.emi.api.recipe.EmiRecipeCategory;
 import dev.emi.emi.api.recipe.EmiRecipeManager;
 import dev.emi.emi.api.stack.EmiStack;
+import net.slopmonium.questcompanion.core.domain.CategoryCount;
 import net.slopmonium.questcompanion.core.domain.RecipeCard;
 import net.slopmonium.questcompanion.core.domain.RecipeMode;
 import net.slopmonium.questcompanion.core.domain.RecipePage;
 import net.slopmonium.questcompanion.core.domain.StackInfo;
 import net.slopmonium.questcompanion.core.domain.StackRef;
 import net.slopmonium.questcompanion.core.port.RecipeSource;
+import net.minecraft.ChatFormatting;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
@@ -18,6 +20,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 
@@ -43,14 +46,27 @@ public final class EmiRecipeSource implements RecipeSource {
     }
 
     @Override
-    public Optional<RecipePage> recipes(String handle, RecipeMode mode, int page, int pageSize) {
+    public Optional<RecipePage> recipes(String handle, RecipeMode mode, String category, int page, int pageSize) {
         return stacks.resolve(handle).map(stack -> {
             List<EmiRecipe> all = sortedLikeEmi(lookup(stack, mode));
-            int pageCount = Math.max(1, (all.size() + pageSize - 1) / pageSize);
+            List<CategoryCount> counts = countByCategory(all);
+            List<EmiRecipe> shown = category == null ? all
+                    : all.stream().filter(r -> r.getCategory().getId().toString().equals(category)).toList();
+            String activeCategory = shown.isEmpty() ? null : category;
+            if (shown.isEmpty()) shown = all;
+            int pageCount = Math.max(1, (shown.size() + pageSize - 1) / pageSize);
             int current = Math.min(page, pageCount - 1);
-            List<EmiRecipe> slice = all.subList(Math.min(all.size(), current * pageSize), Math.min(all.size(), (current + 1) * pageSize));
-            return new RecipePage(stacks.of(stack), mode, current, pageCount, all.size(), toCards(slice));
+            List<EmiRecipe> slice = shown.subList(Math.min(shown.size(), current * pageSize), Math.min(shown.size(), (current + 1) * pageSize));
+            return new RecipePage(stacks.of(stack), mode, activeCategory, current, pageCount, shown.size(), counts, toCards(slice));
         });
+    }
+
+    private List<CategoryCount> countByCategory(List<EmiRecipe> sorted) {
+        Map<EmiRecipeCategory, Integer> counts = new LinkedHashMap<>();
+        for (EmiRecipe recipe : sorted) counts.merge(recipe.getCategory(), 1, Integer::sum);
+        List<CategoryCount> result = new ArrayList<>();
+        counts.forEach((category, n) -> result.add(cards.count(category, n)));
+        return result;
     }
 
     @Override
@@ -58,12 +74,18 @@ public final class EmiRecipeSource implements RecipeSource {
         String needle = query.toLowerCase(Locale.ROOT);
         List<StackRef> results = new ArrayList<>();
         for (EmiStack stack : EmiApi.getIndexStacks()) {
-            if (stack.getName().getString().toLowerCase(Locale.ROOT).contains(needle)) {
+            if (plainName(stack).contains(needle)) {
                 results.add(stacks.of(stack));
                 if (results.size() >= limit) break;
             }
         }
         return results;
+    }
+
+    /** Display name without § formatting codes, lower-cased for matching. */
+    private static String plainName(EmiStack stack) {
+        String name = ChatFormatting.stripFormatting(stack.getName().getString());
+        return name == null ? "" : name.toLowerCase(Locale.ROOT);
     }
 
     private static List<EmiRecipe> lookup(EmiStack stack, RecipeMode mode) {

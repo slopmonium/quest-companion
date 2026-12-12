@@ -1,24 +1,31 @@
 package net.slopmonium.questcompanion.client;
 
 import com.mojang.logging.LogUtils;
+import net.slopmonium.questcompanion.client.live.CraftingStateWatcher;
+import net.slopmonium.questcompanion.client.live.QuestAvailabilityWatcher;
 import net.slopmonium.questcompanion.client.render.OffscreenPainter;
 import net.slopmonium.questcompanion.client.render.PaintingImageSource;
 import net.slopmonium.questcompanion.client.render.PngCache;
+import net.slopmonium.questcompanion.client.render.WindowSpacePainter;
 import net.slopmonium.questcompanion.client.session.SessionReset;
 import net.slopmonium.questcompanion.client.session.SessionScoped;
 import net.slopmonium.questcompanion.client.ui.CompanionCommand;
 import net.slopmonium.questcompanion.client.ui.OpenPageKey;
 import net.slopmonium.questcompanion.core.concurrent.TaskRunner;
+import net.slopmonium.questcompanion.core.live.LiveUpdateServer;
 import net.slopmonium.questcompanion.core.port.ImageSource;
 import net.slopmonium.questcompanion.core.port.QuestBookSource;
 import net.slopmonium.questcompanion.core.port.RecipeFiller;
 import net.slopmonium.questcompanion.core.port.RecipeSource;
 import net.slopmonium.questcompanion.core.web.CompanionRoutes;
 import net.slopmonium.questcompanion.core.web.CompanionWebServer;
+import net.slopmonium.questcompanion.client.stack.AutocraftLookup;
+import net.slopmonium.questcompanion.integration.ae2.Ae2Integration;
 import net.slopmonium.questcompanion.integration.emi.EmiIntegration;
 import net.slopmonium.questcompanion.integration.ftbquests.FtbQuestsIntegration;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
@@ -46,7 +53,8 @@ public final class ClientBootstrap {
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, CompanionConfig.SPEC);
 
         TaskRunner gameThread = new GameThreadRunner();
-        EmiIntegration emi = new EmiIntegration(LOG);
+        AutocraftLookup autocraft = ModList.get().isLoaded(Ae2Integration.MOD_ID) ? Ae2Integration.autocraftLookup() : AutocraftLookup.NONE;
+        EmiIntegration emi = new EmiIntegration(LOG, autocraft);
         FtbQuestsIntegration ftb = new FtbQuestsIntegration(emi.stackCatalog());
         PngCache imageCache = new PngCache(IMAGE_CACHE_BYTES);
 
@@ -55,10 +63,14 @@ public final class ClientBootstrap {
         RecipeSource recipes = confine(RecipeSource.class, emi.recipeSource(), gameThread);
         RecipeFiller filler = confine(RecipeFiller.class, emi.recipeFiller(), gameThread);
         ImageSource images = confine(ImageSource.class,
-                new PaintingImageSource(List.of(ftb.paintings(), emi.paintings()), new OffscreenPainter(), imageCache), gameThread);
+                new PaintingImageSource(List.of(ftb.paintings(), emi.paintings()), new OffscreenPainter(), new WindowSpacePainter(), imageCache), gameThread);
 
-        CompanionWebServer server = CompanionRoutes.install(new CompanionWebServer(LOG::error), quests, recipes, filler, images);
-        CompanionService service = new CompanionService(server, LOG);
+        LiveUpdateServer live = new LiveUpdateServer(LOG::error);
+        CompanionWebServer server = CompanionRoutes.install(new CompanionWebServer(LOG::error), quests, recipes, filler, images, live::port);
+        CompanionService service = new CompanionService(server, live, LOG);
+        // Watchers run on the game thread, so they use the unproxied adapters.
+        CraftingStateWatcher craftingWatcher = new CraftingStateWatcher(emi.craftingStateProbe(), live);
+        QuestAvailabilityWatcher worldWatcher = new QuestAvailabilityWatcher(ftb.questBook(), live);
 
         List<SessionScoped> sessionState = new ArrayList<>(emi.sessionState());
         sessionState.add(imageCache);
@@ -68,12 +80,14 @@ public final class ClientBootstrap {
 
         modBus.addListener((FMLClientSetupEvent event) -> {
             if (CompanionConfig.ENABLED.get()) {
-                service.start(CompanionConfig.PORT.get());
+                service.start(CompanionConfig.PORT.get(), CompanionConfig.LIVE_PORT.get());
             }
         });
         modBus.addListener(openKey::onRegister);
 
         MinecraftForge.EVENT_BUS.addListener(openKey::onClientTick);
+        MinecraftForge.EVENT_BUS.addListener(craftingWatcher::onClientTick);
+        MinecraftForge.EVENT_BUS.addListener(worldWatcher::onClientTick);
         MinecraftForge.EVENT_BUS.addListener(command::onRegister);
         MinecraftForge.EVENT_BUS.addListener(sessionReset::onLoggingOut);
         MinecraftForge.EVENT_BUS.addListener((GameShuttingDownEvent event) -> service.stop());

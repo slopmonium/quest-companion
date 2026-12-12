@@ -42,3 +42,10 @@ mandatory = true
 versionRange = "[1.1,)"
 ordering = "AFTER"
 side = "CLIENT"
+
+[[dependencies.${mod_id}]]
+modId = "ae2"
+mandatory = false
+versionRange = "[15,)"
+ordering = "AFTER"
+side = "CLIENT"

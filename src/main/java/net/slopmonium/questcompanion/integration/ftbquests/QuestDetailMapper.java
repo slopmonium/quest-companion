@@ -1,5 +1,6 @@
 package net.slopmonium.questcompanion.integration.ftbquests;
 
+import net.slopmonium.questcompanion.client.text.RichTexts;
 import dev.ftb.mods.ftbquests.quest.Quest;
 import dev.ftb.mods.ftbquests.quest.TeamData;
 import net.slopmonium.questcompanion.core.domain.QuestDetail;
@@ -27,8 +28,8 @@ final class QuestDetailMapper {
         return new QuestDetail(
                 QuestIds.id(quest),
                 QuestIds.id(quest.getChapter()),
-                quest.getTitle().getString(),
-                quest.getSubtitle().getString(),
+                RichTexts.of(quest.getTitle()),
+                RichTexts.of(quest.getSubtitle()),
                 hidden ? List.of() : text.lines(quest.getDescription()),
                 status,
                 hidden,
@@ -41,7 +42,7 @@ final class QuestDetailMapper {
         return quest.streamDependencies()
                 .filter(dep -> dep instanceof Quest q && q.isVisible(team))
                 .map(dep -> (Quest) dep)
-                .map(dep -> new QuestRef(QuestIds.id(dep), QuestIds.id(dep.getChapter()), dep.getTitle().getString(),
+                .map(dep -> new QuestRef(QuestIds.id(dep), QuestIds.id(dep.getChapter()), RichTexts.of(dep.getTitle()),
                         QuestIds.iconHandle(dep), statuses.status(team, dep)))
                 .toList();
     }

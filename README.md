@@ -9,33 +9,51 @@ A client-only Forge 1.20.1 mod for the **Star Technology** modpack that shows yo
 
 ## Features
 
-**Quest book on a second screen.** Chapters, a zoomable and draggable quest map, live progress (refreshed every
-few seconds), and the full quest description with tasks, rewards and prerequisites. Hidden quests stay hidden,
-exactly as in your in-game book.
+**Quest book on a second screen.** Chapters, a zoomable and draggable quest map, and the full quest description
+with tasks, rewards and prerequisites. Hidden quests stay hidden, exactly as in your in-game book. Text keeps its
+Minecraft formatting: colours, bold/italic, `§` codes, item rarity colours, even `§k` "magic" text.
 
-**Drill into recipes.** Click any task item, reward, recipe slot or machine icon to see its recipes and uses,
-drawn by EMI itself (GregTech's EU/t, duration and temperature included). Keep clicking ingredients to go deeper;
-the breadcrumb bar takes you back.
+**Drill into recipes.** Click any task item, reward, recipe slot, ingredient or machine to see its recipes and
+uses. The pictures are drawn by EMI itself, so GregTech's EU/t, duration and temperature are included, and so
+are LDLib-drawn pages like *Multiblock Info*. Keep clicking ingredients to go deeper; the breadcrumb bar takes you
+back. Filter by category, zoom recipes from 100% to 400%, or press **Focus** to hide the map and give recipes the
+whole screen.
 
-![Recipes for Steel Ingot, hovering the Oxygen input](docs/screenshots/recipes.png)
+**See what you have, like EMI does from a crafting screen.** Every input is marked:
 
-Slots that accept several items (tags) let you pick one:
+- green: you have it (inventory, plus the open terminal's storage)
+- blue: the open AE2 network will auto-craft it
+- red: missing
 
-![Choosing between accepted items for a slot](docs/screenshots/ingredient-choice.png)
+The same colours tint the slots in the recipe picture.
 
-**Push recipes into the game.** With a crafting table, pattern terminal or similar open in the game, press
-**Fill** to move the ingredients in. This is the same thing EMI's `+` button does. Shift-click fills as many as
-possible. The button stays greyed out unless the open screen accepts that recipe and you have the items.
+![Recipes for Steel Ingot with availability](docs/screenshots/recipes.png)
 
-![Fill button on a crafting recipe](docs/screenshots/fill.png)
+![Focus mode, filtered to the Macerator category](docs/screenshots/recipes-focus.png)
+
+**Push recipes into the game.** With a crafting table or terminal open in the game, press **Fill** to move the
+ingredients in. This is the same as EMI's `+` button. Shift-click fills as many as possible. The button only
+lights up when the open screen can take that recipe.
+
+| Open in game | What Fill does |
+|---|---|
+| Crafting table, inventory crafting grid | Fills crafting recipes (EMI) |
+| AE2 *Crafting Terminal*, *Wireless Crafting Terminal* | Fills crafting recipes from the ME network (AE2's EMI handler) |
+| AE2 *Pattern Encoding Terminal* | Encodes **any** recipe, GregTech machines included, as a pattern |
+| AE2 Wireless Terminals: wireless crafting / pattern / universal | Same as the AE2 terminals above (AE2WT's EMI handler) |
+| Tom's Simple Storage *Crafting Terminal* (block or wireless) | Fills crafting recipes from the storage (Tom's EMI handler) |
+| Anything with JEI recipe-transfer support | Through EMI's JEI bridge, for categories that come from JEI |
+
+**Live.** The page updates the moment the open screen or your storage changes, over a websocket. If that isn't
+available, it falls back to refreshing every few seconds. Quest progress refreshes every few seconds.
 
 **Search any item** from the top bar.
 
 ![Item search](docs/screenshots/search.png)
 
-> The screenshots come from the built-in preview server (`./gradlew previewServer`), which runs this mod's real
-> web UI and web server against a small sample quest book. Item icons are GregTech CEu Modern textures. In game,
-> the recipe pictures are rendered live by EMI.
+> The screenshots come from the built-in preview server (`./gradlew previewServer`). It runs this mod's real web
+> UI, web server and websocket against a small sample quest book that pretends an AE2 crafting terminal is open.
+> Item icons are GregTech CEu Modern textures. In game, the recipe pictures are rendered live by EMI.
 
 ## Install
 
@@ -46,7 +64,7 @@ possible. The button stays greyed out unless the open screen accepts that recipe
 3. Open that address in a browser on your second monitor. Alternatively, type `/questcompanion` in chat for a
    clickable link, or bind *Open companion page in browser* under Controls → Quest Companion.
 
-Config: `config/questcompanion-client.toml` (`enabled`, `port`).
+Config: `config/questcompanion-client.toml`: `enabled`, `port` (page, default 8765), and `livePort` (websocket, default 8766; `0` turns live updates off).
 
 ### Flatpak (Prism Launcher etc.)
 
@@ -65,10 +83,11 @@ The server is meant for browsers on your own computer, and only for the companio
 | A browser on your computer, opening `http://127.0.0.1:8765/` or `http://localhost:8765/` | Allowed. |
 | Another website open in that browser (embedding an image, `fetch`, a hidden form) | Refused: `Sec-Fetch-Site`/`Origin` must be the companion page itself; responses carry `Cross-Origin-Resource-Policy: same-origin`, `X-Frame-Options: DENY` and no CORS headers. |
 | A web page using a DNS-rebinding trick | Refused: the `Host` header must be `localhost` or `127.0.0.1`. |
+| The live-updates websocket (`ws://127.0.0.1:8766/live`) | Only from this computer, and only when the browser's `Origin` is the companion page (`http://127.0.0.1:8765` or `http://localhost:8765`). Browsers always send it on websocket handshakes. |
 | Fill (`POST /api/fill/…`) | Needs everything above plus a same-origin `Origin` and the custom `X-Quest-Companion` header, which other sites can't send. |
 
 The rules live in [`AccessPolicy`](src/main/java/net/slopmonium/questcompanion/core/web/AccessPolicy.java) and are
-covered by `AccessPolicyTest` and `WebServerTest`. One limitation applies to any localhost server: a *program*
+covered by `AccessPolicyTest`, `WebServerTest`, `LiveSocketPolicyTest` and `LiveUpdateServerTest`. One limitation applies to any localhost server: a *program*
 already running on your computer could pretend to be a browser. That's outside what a web server can prevent.
 
 ## Build from source
@@ -108,26 +127,30 @@ net.slopmonium.questcompanion
 │   ├── domain/              immutable records the page receives (QuestNode, RecipeCard, FillCheck …)
 │   ├── port/                QuestBookSource · RecipeSource · RecipeFiller · ImageSource
 │   ├── concurrent/          TaskRunner + ThreadConfinement (runs any port on the game thread)
+│   ├── live/                RFC 6455 websocket server pushing LiveEvents (origin-locked)
 │   ├── json/JsonWriter      dependency-free record → JSON
 │   └── web/                 JDK HttpServer, AccessPolicy, endpoints as pure Request → Response functions
 ├── client/                  Minecraft glue that belongs to neither mod
-│   ├── render/              Painting, OffscreenPainter (framebuffer → PNG), PngCache
+│   ├── render/              Painting, OffscreenPainter, WindowSpacePainter (recipes/LDLib), PngCache
+│   ├── text/RichTexts       Minecraft Component → RichText (same parser as the game's font)
+│   ├── live/                watchers that publish crafting/world changes
 │   ├── session/             HandleRegistry (opaque ids for game objects), reset on logout
-│   ├── stack/StackCatalog   lets quests link items to recipes without knowing about EMI
+│   ├── stack/               StackCatalog (quests → recipes), AutocraftLookup (storage → "will be crafted")
 │   ├── ui/                  keybind, /questcompanion command
 │   └── ClientBootstrap      composition root: the only class that knows concrete types
 └── integration/
     ├── ftbquests/           QuestBookSource + quest icons; depends only on StackCatalog
-    └── emi/                 RecipeSource, RecipeFiller, StackCatalog + stack/recipe pictures
+    ├── emi/                 RecipeSource, RecipeFiller, StackCatalog, availability, crafting-state probe
+    └── ae2/                 optional: AutocraftLookup from the open terminal (loaded only with AE2)
 ```
 
 The FTB Quests and EMI integrations never reference each other; `ClientBootstrap` connects them through
 `StackCatalog`. The web layer only knows the four ports. Adapters can assume they're on the game thread because
 `ThreadConfinement` wraps each port in a proxy that hops threads.
 
-**One thing that may need updating:** Fill uses `dev.emi.emi.registry.EmiRecipeFiller`, which is public but not part
-of EMI's official API. It is used only in `EmiRecipeFill`. If a future EMI release changes it, the Fill button
-switches itself off (logged once) and the rest keeps working.
+**One thing that may need updating:** Fill and live crafting updates use `dev.emi.emi.registry.EmiRecipeFiller`,
+which is public but not part of EMI's official API. It is used only in `EmiInternals`. If a future EMI release
+changes it, those two features switch themselves off (logged once) and the rest keeps working.
 
 ## License
 

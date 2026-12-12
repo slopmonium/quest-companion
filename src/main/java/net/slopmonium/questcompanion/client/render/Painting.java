@@ -15,4 +15,12 @@ public interface Painting {
     default int background() {
         return 0;
     }
+
+    /**
+     * True for widgets that assume they are drawn on the game window (scissor clipping, 3D scenes such as
+     * GregTech's multiblock previews). Those are drawn by {@link WindowSpacePainter}.
+     */
+    default boolean needsWindowSpace() {
+        return false;
+    }
 }

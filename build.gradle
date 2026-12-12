@@ -41,6 +41,8 @@ dependencies {
     implementation fg.deobf("curse.maven:ftb-library-forge-404465:${ftb_library_file}")
     implementation fg.deobf("curse.maven:ftb-teams-forge-404468:${ftb_teams_file}")
     implementation fg.deobf("curse.maven:architectury-api-419699:${architectury_file}")
+    // Optional: only used when AE2 is installed, to mark auto-craftable ingredients.
+    compileOnly fg.deobf("curse.maven:ae2-uelm-1624366:${ae2_uelm_file}")
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -49,7 +51,10 @@ dependencies {
 test {
     useJUnitPlatform()
     // Only the Minecraft-free core is unit tested.
-    filter { includeTestsMatching 'net.slopmonium.questcompanion.core.*' }
+    filter {
+        includeTestsMatching 'net.slopmonium.questcompanion.core.*'
+        includeTestsMatching 'net.slopmonium.questcompanion.core.live.*'
+    }
 }
 
 // Serves the real web UI with sample data (no Minecraft needed): ./gradlew previewServer

@@ -1,5 +1,7 @@
 package net.slopmonium.questcompanion.integration.ftbquests;
 
+import net.slopmonium.questcompanion.core.domain.RichText;
+import net.slopmonium.questcompanion.client.text.RichTexts;
 import dev.ftb.mods.ftbquests.client.ClientQuestFile;
 import dev.ftb.mods.ftbquests.quest.ChapterGroup;
 import dev.ftb.mods.ftbquests.quest.TeamData;
@@ -45,14 +47,14 @@ final class FtbQuestBookSource implements QuestBookSource {
             if (!group.isVisible(team)) continue;
             List<ChapterSummary> summaries = group.getChapters().stream()
                     .filter(chapter -> chapter.isVisible(team))
-                    .map(chapter -> new ChapterSummary(QuestIds.id(chapter), chapter.getTitle().getString(),
+                    .map(chapter -> new ChapterSummary(QuestIds.id(chapter), RichTexts.of(chapter.getTitle()),
                             QuestIds.iconHandle(chapter), team.getRelativeProgress(chapter)))
                     .toList();
             if (!summaries.isEmpty()) {
-                groups.add(new ChapterGroupView(QuestIds.id(group), group.isDefaultGroup() ? "" : group.getTitle().getString(), summaries));
+                groups.add(new ChapterGroupView(QuestIds.id(group), group.isDefaultGroup() ? RichText.EMPTY : RichTexts.of(group.getTitle()), summaries));
             }
         }
-        return Optional.of(new QuestBook(file.getTitle().getString(), groups));
+        return Optional.of(new QuestBook(RichTexts.of(file.getTitle()), groups));
     }
 
     @Override

@@ -4,21 +4,16 @@ import net.slopmonium.questcompanion.core.port.QuestBookSource;
 import net.slopmonium.questcompanion.core.web.Request;
 import net.slopmonium.questcompanion.core.web.Response;
 
-import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
 
-/** Routes backed by the quest book: status, table of contents, chapter map, quest detail. */
+/** Routes backed by the quest book: table of contents, chapter map, quest detail. */
 public final class QuestEndpoints {
 
     private final QuestBookSource quests;
 
     public QuestEndpoints(QuestBookSource quests) {
         this.quests = quests;
-    }
-
-    public Response status(Request request) {
-        return Response.json(Map.of("inWorld", quests.isAvailable()));
     }
 
     public Response book(Request request) {
