@@ -1,0 +1,6 @@
+{
+  "key.categories.questcompanion": "Quest Companion",
+  "key.questcompanion.open_browser": "Open companion page in browser",
+  "questcompanion.message.opened": "Quest Companion: opened %s",
+  "questcompanion.message.not_running": "Quest Companion: web server is not running (see log)"
+}

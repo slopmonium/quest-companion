@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quest Companion</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span id="book-title">Quest Companion</span></div>
+    <div class="search">
+      <input id="search" type="search" placeholder="Search items… (opens recipes)" autocomplete="off" spellcheck="false">
+      <div id="search-results" class="search-results" hidden></div>
+    </div>
+    <div id="conn" class="conn" title="Connection to the game">
+      <span class="dot"></span><span id="conn-text">Connecting…</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <nav id="chapters" class="chapters" aria-label="Chapters"></nav>
+
+    <section class="map-pane">
+      <div class="map-head">
+        <h1 id="chapter-title">Pick a chapter</h1>
+        <p id="chapter-subtitle" class="muted"></p>
+        <div class="map-tools">
+          <button id="zoom-out" title="Zoom out">−</button>
+          <button id="zoom-fit" title="Fit chapter">Fit</button>
+          <button id="zoom-in" title="Zoom in">+</button>
+        </div>
+      </div>
+      <div id="map" class="map" tabindex="0">
+        <div id="map-world" class="map-world">
+          <svg id="map-edges" class="map-edges"></svg>
+          <div id="map-nodes"></div>
+        </div>
+        <div id="map-empty" class="empty">Choose a chapter on the left.</div>
+      </div>
+    </section>
+
+    <div id="splitter" class="splitter" title="Drag to resize"></div>
+
+    <aside class="side" aria-label="Quest and recipes">
+      <div id="crumbs" class="crumbs"></div>
+      <div id="side-body" class="side-body">
+        <div class="empty">Click a quest to see its tasks. Click any item to drill into its recipes.</div>
+      </div>
+    </aside>
+  </main>
+
+  <div id="tooltip" class="tooltip" hidden></div>
+  <div id="popover" class="popover" hidden></div>
+
+  <div id="offline" class="offline" hidden>
+    <div>
+      <h2>Not in a world</h2>
+      <p>Join a world in Minecraft. This page updates on its own.</p>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
