@@ -6,7 +6,7 @@ import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.widget.Widget;
 import net.slopmonium.questcompanion.client.render.Painting;
 import net.slopmonium.questcompanion.client.render.PaintingProvider;
-import net.slopmonium.questcompanion.client.session.HandleRegistry;
+import net.slopmonium.questcompanion.core.session.HandleRegistry;
 import net.minecraft.client.gui.GuiGraphics;
 
 import java.util.Optional;

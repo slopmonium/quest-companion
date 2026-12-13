@@ -1,0 +1,8 @@
+{
+  "companion": {
+    "group": "ftblibrary:info",
+    "icon": "questcompanion:icons/companion",
+    "x": 611,
+    "click": "questcompanion:open"
+  }
+}

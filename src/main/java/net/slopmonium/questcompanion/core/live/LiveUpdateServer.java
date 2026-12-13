@@ -15,6 +15,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -25,6 +26,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 public final class LiveUpdateServer implements LiveEventSink {
 
     static final int MAX_CONNECTIONS = 16;
+    /** Sockets being served at once, including ones still handshaking; extra ones are closed immediately. */
+    static final int MAX_SOCKETS = MAX_CONNECTIONS + 8;
     private static final int HANDSHAKE_TIMEOUT_MS = 5_000;
     private static final int PING_INTERVAL_SECONDS = 20;
     private static final int IDLE_TIMEOUT_MS = 65_000;
@@ -35,6 +38,7 @@ public final class LiveUpdateServer implements LiveEventSink {
     private ServerSocket serverSocket;
     private ScheduledExecutorService scheduler;
     private final AtomicInteger threadIds = new AtomicInteger();
+    private final Semaphore sockets = new Semaphore(MAX_SOCKETS);
 
     public LiveUpdateServer(ErrorReporter errors) {
         this.errors = errors;
@@ -50,7 +54,7 @@ public final class LiveUpdateServer implements LiveEventSink {
         ServerSocket socket = new ServerSocket();
         socket.bind(new InetSocketAddress(InetAddress.getLoopbackAddress(), port), 16);
         serverSocket = socket;
-        scheduler = Executors.newSingleThreadScheduledExecutor(r -> daemon(r, "QuestCompanion-Live-Send"));
+        scheduler = Executors.newSingleThreadScheduledExecutor(r -> daemon(r, "QuestCompanion-Live-Ping"));
         scheduler.scheduleAtFixedRate(this::pingAll, PING_INTERVAL_SECONDS, PING_INTERVAL_SECONDS, TimeUnit.SECONDS);
         daemon(() -> acceptLoop(socket), "QuestCompanion-Live-Accept").start();
     }
@@ -78,21 +82,29 @@ public final class LiveUpdateServer implements LiveEventSink {
         return !connections.isEmpty();
     }
 
-    /** Never blocks the caller (the game thread): sending happens on the live-updates thread. */
+    /**
+     * Never blocks the caller (the game thread). Each connection keeps only the newest event of each type,
+     * so bursts and stalled browsers cannot build up a backlog.
+     */
     @Override
     public void publish(LiveEvent event) {
-        ScheduledExecutorService s;
-        synchronized (this) {
-            s = scheduler;
-        }
-        if (s == null || connections.isEmpty()) return;
+        if (connections.isEmpty()) return;
         byte[] frame = WebSocketFrames.text(JsonWriter.write(event));
-        s.execute(() -> connections.forEach(c -> c.send(frame)));
+        connections.forEach(c -> c.send("event:" + event.type(), frame));
+    }
+
+    /** Frames waiting across all connections; bounded by connections x event types. For tests and diagnostics. */
+    int pendingFrames() {
+        return connections.stream().mapToInt(WebSocketConnection::pendingFrames).sum();
+    }
+
+    int connectionCount() {
+        return connections.size();
     }
 
     private void pingAll() {
         byte[] ping = WebSocketFrames.encode(WebSocketFrames.OP_PING, new byte[0]);
-        connections.forEach(c -> c.send(ping));
+        connections.forEach(c -> c.send("ping", ping));
         connections.removeIf(c -> !c.isOpen());
     }
 
@@ -100,14 +112,32 @@ public final class LiveUpdateServer implements LiveEventSink {
         while (!socket.isClosed()) {
             try {
                 Socket client = socket.accept();
-                daemon(() -> serve(client), "QuestCompanion-Live-" + threadIds.incrementAndGet()).start();
+                if (!sockets.tryAcquire()) {
+                    client.close(); // too many at once; a real page retries with backoff
+                    continue;
+                }
+                String name = "QuestCompanion-Live-" + threadIds.incrementAndGet();
+                daemon(() -> {
+                    try {
+                        serve(client, name);
+                    } finally {
+                        sockets.release();
+                    }
+                }, name).start();
             } catch (IOException e) {
-                if (!socket.isClosed()) errors.report("Live update server accept failed", e);
+                if (socket.isClosed()) return;
+                errors.report("Live update server accept failed", e);
+                try {
+                    Thread.sleep(250); // e.g. out of file handles: don't spin
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
             }
         }
     }
 
-    private void serve(Socket client) {
+    private void serve(Socket client, String name) {
         WebSocketConnection connection = null;
         try {
             client.setSoTimeout(HANDSHAKE_TIMEOUT_MS);
@@ -130,9 +160,9 @@ public final class LiveUpdateServer implements LiveEventSink {
             out.write(WebSocketHandshake.acceptResponse(request.header("Sec-WebSocket-Key")));
             out.flush();
             client.setSoTimeout(IDLE_TIMEOUT_MS);
-            connection = new WebSocketConnection(client);
+            connection = new WebSocketConnection(client, name);
             connections.add(connection);
-            connection.send(WebSocketFrames.text(JsonWriter.write(new LiveEvent("hello", null))));
+            connection.send("event:hello", WebSocketFrames.text(JsonWriter.write(new LiveEvent("hello", null))));
             connection.readUntilClosed();
         } catch (IOException e) {
             // client went away or sent garbage; nothing to report

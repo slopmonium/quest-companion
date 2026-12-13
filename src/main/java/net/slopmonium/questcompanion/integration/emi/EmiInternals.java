@@ -7,6 +7,7 @@ import dev.emi.emi.api.recipe.handler.EmiRecipeHandler;
 import dev.emi.emi.registry.EmiRecipeFiller;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.slopmonium.questcompanion.core.util.LogThrottle;
 import org.slf4j.Logger;
 
 import java.util.List;
@@ -24,6 +25,7 @@ import java.util.function.Supplier;
 final class EmiInternals {
 
     private final Logger log;
+    private final LogThrottle throttle = new LogThrottle(3, 60_000);
     private volatile boolean broken;
 
     EmiInternals(Logger log) {
@@ -69,7 +71,11 @@ final class EmiInternals {
             log.error("This EMI version changed its recipe-fill internals; Fill and live crafting updates are disabled", e);
             return fallback;
         } catch (RuntimeException e) {
-            log.warn("EMI recipe handler failed", e);
+            // Fill checks run on every inventory change; a handler that always throws must not flood the log.
+            LogThrottle.Decision d = throttle.check(e.getClass().getName() + "|" + (e.getStackTrace().length > 0 ? e.getStackTrace()[0] : ""));
+            if (d.log()) {
+                log.warn("EMI recipe handler failed{}", d.suppressed() > 0 ? " (" + d.suppressed() + " similar not logged)" : "", e);
+            }
             return fallback;
         }
     }

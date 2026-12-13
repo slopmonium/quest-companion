@@ -8,7 +8,7 @@ import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.api.widget.Bounds;
 import dev.emi.emi.api.widget.SlotWidget;
 import dev.emi.emi.api.widget.Widget;
-import net.slopmonium.questcompanion.client.session.HandleRegistry;
+import net.slopmonium.questcompanion.core.session.HandleRegistry;
 import net.slopmonium.questcompanion.client.text.RichTexts;
 import net.slopmonium.questcompanion.core.domain.CategoryCount;
 import net.slopmonium.questcompanion.core.domain.IngredientView;

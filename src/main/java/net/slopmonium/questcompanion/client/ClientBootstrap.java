@@ -7,9 +7,9 @@ import net.slopmonium.questcompanion.client.render.OffscreenPainter;
 import net.slopmonium.questcompanion.client.render.PaintingImageSource;
 import net.slopmonium.questcompanion.client.render.PngCache;
 import net.slopmonium.questcompanion.client.render.WindowSpacePainter;
-import net.slopmonium.questcompanion.client.session.SessionReset;
-import net.slopmonium.questcompanion.client.session.SessionScoped;
+import net.slopmonium.questcompanion.core.session.SessionScoped;
 import net.slopmonium.questcompanion.client.ui.CompanionCommand;
+import net.slopmonium.questcompanion.client.ui.CompanionOpener;
 import net.slopmonium.questcompanion.client.ui.OpenPageKey;
 import net.slopmonium.questcompanion.core.concurrent.TaskRunner;
 import net.slopmonium.questcompanion.core.live.LiveUpdateServer;
@@ -19,9 +19,14 @@ import net.slopmonium.questcompanion.core.port.RecipeFiller;
 import net.slopmonium.questcompanion.core.port.RecipeSource;
 import net.slopmonium.questcompanion.core.web.CompanionRoutes;
 import net.slopmonium.questcompanion.core.web.CompanionWebServer;
+import net.slopmonium.questcompanion.core.web.ErrorReporter;
+import net.slopmonium.questcompanion.core.web.ThrottledErrorReporter;
+import net.slopmonium.questcompanion.core.util.LogThrottle;
 import net.slopmonium.questcompanion.client.stack.AutocraftLookup;
 import net.slopmonium.questcompanion.integration.ae2.Ae2Integration;
 import net.slopmonium.questcompanion.integration.emi.EmiIntegration;
+import net.slopmonium.questcompanion.integration.ftblibrary.SidebarButtonHook;
+import net.slopmonium.questcompanion.integration.emi.EmiReloadWatcher;
 import net.slopmonium.questcompanion.integration.ftbquests.FtbQuestsIntegration;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -65,8 +70,9 @@ public final class ClientBootstrap {
         ImageSource images = confine(ImageSource.class,
                 new PaintingImageSource(List.of(ftb.paintings(), emi.paintings()), new OffscreenPainter(), new WindowSpacePainter(), imageCache), gameThread);
 
-        LiveUpdateServer live = new LiveUpdateServer(LOG::error);
-        CompanionWebServer server = CompanionRoutes.install(new CompanionWebServer(LOG::error), quests, recipes, filler, images, live::port);
+        ErrorReporter errors = new ThrottledErrorReporter(LOG::error, new LogThrottle(3, 60_000));
+        LiveUpdateServer live = new LiveUpdateServer(errors);
+        CompanionWebServer server = CompanionRoutes.install(new CompanionWebServer(errors), quests, recipes, filler, images, live::port);
         CompanionService service = new CompanionService(server, live, LOG);
         // Watchers run on the game thread, so they use the unproxied adapters.
         CraftingStateWatcher craftingWatcher = new CraftingStateWatcher(emi.craftingStateProbe(), live);
@@ -75,7 +81,12 @@ public final class ClientBootstrap {
         List<SessionScoped> sessionState = new ArrayList<>(emi.sessionState());
         sessionState.add(imageCache);
         SessionReset sessionReset = new SessionReset(sessionState);
-        OpenPageKey openKey = new OpenPageKey(service);
+        List<SessionScoped> recipeState = new ArrayList<>(emi.recipeState());
+        recipeState.add(imageCache);
+        EmiReloadWatcher emiReloadWatcher = new EmiReloadWatcher(recipeState);
+        CompanionOpener opener = new CompanionOpener(service);
+        OpenPageKey openKey = new OpenPageKey(opener);
+        SidebarButtonHook.register(opener::open);
         CompanionCommand command = new CompanionCommand(service);
 
         modBus.addListener((FMLClientSetupEvent event) -> {
@@ -88,6 +99,7 @@ public final class ClientBootstrap {
         MinecraftForge.EVENT_BUS.addListener(openKey::onClientTick);
         MinecraftForge.EVENT_BUS.addListener(craftingWatcher::onClientTick);
         MinecraftForge.EVENT_BUS.addListener(worldWatcher::onClientTick);
+        MinecraftForge.EVENT_BUS.addListener(emiReloadWatcher::onClientTick);
         MinecraftForge.EVENT_BUS.addListener(command::onRegister);
         MinecraftForge.EVENT_BUS.addListener(sessionReset::onLoggingOut);
         MinecraftForge.EVENT_BUS.addListener((GameShuttingDownEvent event) -> service.stop());

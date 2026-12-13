@@ -1,6 +1,7 @@
-package net.slopmonium.questcompanion.client.session;
+package net.slopmonium.questcompanion.client;
 
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.slopmonium.questcompanion.core.session.SessionScoped;
 
 import java.util.List;
 

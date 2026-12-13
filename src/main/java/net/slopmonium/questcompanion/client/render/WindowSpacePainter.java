@@ -10,7 +10,7 @@ import com.mojang.blaze3d.vertex.VertexSorting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import org.joml.Matrix4f;
-import org.lwjgl.BufferUtils;
+import org.lwjgl.system.MemoryUtil;
 import org.lwjgl.opengl.GL11;
 
 import java.io.IOException;
@@ -81,10 +81,11 @@ public final class WindowSpacePainter {
 
     /** Reads the top-left {@code w}x{@code h} pixels (GL rows start at the bottom). */
     private static byte[] readTopLeft(RenderTarget target, int w, int h) {
-        ByteBuffer pixels = BufferUtils.createByteBuffer(w * h * 4);
-        GL11.glPixelStorei(GL11.GL_PACK_ALIGNMENT, 1);
-        GL11.glReadPixels(0, target.height - h, w, h, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
+        // Freed explicitly below: direct buffers left to the GC can exhaust direct memory over a long session.
+        ByteBuffer pixels = MemoryUtil.memAlloc(w * h * 4);
         try (NativeImage image = new NativeImage(w, h, false)) {
+            GL11.glPixelStorei(GL11.GL_PACK_ALIGNMENT, 1);
+            GL11.glReadPixels(0, target.height - h, w, h, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
             for (int row = 0; row < h; row++) {
                 for (int x = 0; x < w; x++) {
                     int i = (row * w + x) * 4;
@@ -96,6 +97,8 @@ public final class WindowSpacePainter {
             return image.asByteArray();
         } catch (IOException e) {
             throw new UncheckedIOException(e);
+        } finally {
+            MemoryUtil.memFree(pixels);
         }
     }
 }

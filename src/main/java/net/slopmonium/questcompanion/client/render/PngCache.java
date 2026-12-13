@@ -1,6 +1,6 @@
 package net.slopmonium.questcompanion.client.render;
 
-import net.slopmonium.questcompanion.client.session.SessionScoped;
+import net.slopmonium.questcompanion.core.session.SessionScoped;
 
 import java.util.LinkedHashMap;
 import java.util.Map;

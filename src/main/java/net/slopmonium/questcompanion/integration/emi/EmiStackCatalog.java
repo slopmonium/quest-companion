@@ -4,7 +4,7 @@ import net.slopmonium.questcompanion.core.domain.RichText;
 import net.slopmonium.questcompanion.client.text.RichTexts;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
-import net.slopmonium.questcompanion.client.session.HandleRegistry;
+import net.slopmonium.questcompanion.core.session.HandleRegistry;
 import net.slopmonium.questcompanion.client.stack.StackCatalog;
 import net.slopmonium.questcompanion.core.domain.StackRef;
 import net.minecraft.world.item.Item;

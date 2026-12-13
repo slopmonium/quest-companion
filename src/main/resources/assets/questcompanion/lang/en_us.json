@@ -2,5 +2,7 @@
   "key.categories.questcompanion": "Quest Companion",
   "key.questcompanion.open_browser": "Open companion page in browser",
   "questcompanion.message.opened": "Quest Companion: opened %s",
-  "questcompanion.message.not_running": "Quest Companion: web server is not running (see log)"
+  "questcompanion.message.not_running": "Quest Companion: web server is not running (see log)",
+  "sidebar_button.questcompanion.companion": "Quest Companion",
+  "sidebar_button.questcompanion.companion.tooltip": "Open your quests and recipes in the browser (second monitor)"
 }
