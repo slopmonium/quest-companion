@@ -8,7 +8,9 @@ import java.net.InetSocketAddress;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /** Owns the HTTP server's lifecycle. Knows nothing about what the routes do. */
@@ -16,6 +18,9 @@ public final class CompanionWebServer {
 
     private record Route(Endpoint endpoint, boolean action) {
     }
+
+    static final int WORKERS = 4;
+    static final int QUEUE_CAPACITY = 64;
 
     private final Map<String, Route> routes = new LinkedHashMap<>();
     private final ErrorReporter errors;
@@ -51,11 +56,14 @@ public final class CompanionWebServer {
         HttpServer http = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), port), 16);
         routes.forEach((prefix, route) -> http.createContext(prefix, new EndpointHandler(prefix, route.endpoint(), route.action(), errors)));
         AtomicInteger n = new AtomicInteger();
-        executor = Executors.newFixedThreadPool(4, r -> {
+        // Bounded queue: if the game stalls (world load, long GC) requests cannot pile up without limit.
+        // When full, the accepting thread runs the request itself, which naturally slows new connections.
+        executor = new ThreadPoolExecutor(WORKERS, WORKERS, 0L, TimeUnit.MILLISECONDS,
+                new ArrayBlockingQueue<>(QUEUE_CAPACITY), r -> {
             Thread t = new Thread(r, "QuestCompanion-HTTP-" + n.incrementAndGet());
             t.setDaemon(true);
             return t;
-        });
+        }, new ThreadPoolExecutor.CallerRunsPolicy());
         http.setExecutor(executor);
         http.start();
         server = http;

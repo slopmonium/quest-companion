@@ -1,11 +1,7 @@
 package net.slopmonium.questcompanion.client.ui;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import net.slopmonium.questcompanion.client.CompanionService;
-import net.minecraft.Util;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.Minecraft;
-import net.minecraft.network.chat.Component;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.event.TickEvent;
 
@@ -13,10 +9,10 @@ import net.minecraftforge.event.TickEvent;
 public final class OpenPageKey {
 
     private final KeyMapping key = new KeyMapping("key.questcompanion.open_browser", InputConstants.UNKNOWN.getValue(), "key.categories.questcompanion");
-    private final CompanionService service;
+    private final CompanionOpener opener;
 
-    public OpenPageKey(CompanionService service) {
-        this.service = service;
+    public OpenPageKey(CompanionOpener opener) {
+        this.opener = opener;
     }
 
     public void onRegister(RegisterKeyMappingsEvent event) {
@@ -26,17 +22,7 @@ public final class OpenPageKey {
     public void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         while (key.consumeClick()) {
-            open();
+            opener.open();
         }
-    }
-
-    private void open() {
-        var player = Minecraft.getInstance().player;
-        service.url().ifPresentOrElse(url -> {
-            Util.getPlatform().openUri(url);
-            if (player != null) player.displayClientMessage(Component.translatable("questcompanion.message.opened", url), true);
-        }, () -> {
-            if (player != null) player.displayClientMessage(Component.translatable("questcompanion.message.not_running"), false);
-        });
     }
 }

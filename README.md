@@ -61,8 +61,10 @@ available, it falls back to refreshing every few seconds. Quest progress refresh
    and put it in your instance's `mods/` folder. Servers don't need it, and clients with it can join servers
    that don't have it.
 2. Start the game. The log says `Quest Companion is serving on http://127.0.0.1:8765/`.
-3. Open that address in a browser on your second monitor. Alternatively, type `/questcompanion` in chat for a
-   clickable link, or bind *Open companion page in browser* under Controls → Quest Companion.
+3. Open the page with the **Quest Companion button in your inventory**, in the FTB sidebar right after the
+   quest book (a small monitor with a green check). Alternatively, open `http://127.0.0.1:8765/` in a browser,
+   type `/questcompanion` in chat for a clickable link, or bind *Open companion page in browser* under
+   Controls → Quest Companion. You can hide the button like any FTB sidebar button.
 
 Config: `config/questcompanion-client.toml`: `enabled`, `port` (page, default 8765), and `livePort` (websocket, default 8766; `0` turns live updates off).
 
@@ -89,6 +91,24 @@ The server is meant for browsers on your own computer, and only for the companio
 The rules live in [`AccessPolicy`](src/main/java/net/slopmonium/questcompanion/core/web/AccessPolicy.java) and are
 covered by `AccessPolicyTest`, `WebServerTest`, `LiveSocketPolicyTest` and `LiveUpdateServerTest`. One limitation applies to any localhost server: a *program*
 already running on your computer could pretend to be a browser. That's outside what a web server can prevent.
+
+## Long sessions
+
+Everything the mod remembers between requests has a ceiling, so leaving the game and the page open for hours
+does not make memory grow:
+
+- Ids handed to the page for stacks, recipes and categories are kept in size-capped LRU maps. They're cleared
+  when you leave a world, and recipe ids are also dropped when EMI reloads recipes (`/reload`, F3+T).
+- Rendered pictures live in a 64 MB LRU cache, cleared the same way.
+- Each live-updates connection buffers at most one pending message per kind, so a frozen or suspended browser
+  tab can't build up a backlog. Connections, handshakes and HTTP request queues are capped, and connections that
+  stop answering pings are closed.
+- Requests that time out waiting for the game are cancelled, not run late, and capture buffers are freed right away.
+- A failure that repeats on every poll is logged a few times, then about once a minute with a count.
+
+These limits are covered by unit tests (`HandleRegistryTest`, `LogThrottleTest`, `CoalescingOutboxTest`,
+`LiveUpdateServerLoadTest`). A local soak run of the web and websocket servers handled 21k requests, 103k
+events and 5.4k websocket connect/disconnects, with heap flat and no leftover threads.
 
 ## Build from source
 
@@ -127,20 +147,22 @@ net.slopmonium.questcompanion
 │   ├── domain/              immutable records the page receives (QuestNode, RecipeCard, FillCheck …)
 │   ├── port/                QuestBookSource · RecipeSource · RecipeFiller · ImageSource
 │   ├── concurrent/          TaskRunner + ThreadConfinement (runs any port on the game thread)
-│   ├── live/                RFC 6455 websocket server pushing LiveEvents (origin-locked)
+│   ├── live/                RFC 6455 websocket server pushing LiveEvents (origin-locked, coalescing outboxes)
+│   ├── session/             HandleRegistry (bounded LRU ids for game objects), SessionScoped
+│   ├── util/LogThrottle     keeps repeating failures from flooding the log
 │   ├── json/JsonWriter      dependency-free record → JSON
 │   └── web/                 JDK HttpServer, AccessPolicy, endpoints as pure Request → Response functions
 ├── client/                  Minecraft glue that belongs to neither mod
 │   ├── render/              Painting, OffscreenPainter, WindowSpacePainter (recipes/LDLib), PngCache
 │   ├── text/RichTexts       Minecraft Component → RichText (same parser as the game's font)
 │   ├── live/                watchers that publish crafting/world changes
-│   ├── session/             HandleRegistry (opaque ids for game objects), reset on logout
 │   ├── stack/               StackCatalog (quests → recipes), AutocraftLookup (storage → "will be crafted")
-│   ├── ui/                  keybind, /questcompanion command
+│   ├── ui/                  CompanionOpener, keybind, /questcompanion command
 │   └── ClientBootstrap      composition root: the only class that knows concrete types
 └── integration/
     ├── ftbquests/           QuestBookSource + quest icons; depends only on StackCatalog
-    ├── emi/                 RecipeSource, RecipeFiller, StackCatalog, availability, crafting-state probe
+    ├── ftblibrary/          inventory sidebar button (FTB Library CustomClickEvent)
+    ├── emi/                 RecipeSource, RecipeFiller, StackCatalog, availability, crafting-state probe, reload watcher
     └── ae2/                 optional: AutocraftLookup from the open terminal (loaded only with AE2)
 ```
 

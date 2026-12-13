@@ -5,7 +5,7 @@ import dev.emi.emi.api.recipe.EmiRecipe;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.slopmonium.questcompanion.client.session.HandleRegistry;
+import net.slopmonium.questcompanion.core.session.HandleRegistry;
 import net.slopmonium.questcompanion.core.domain.FillCheck;
 import net.slopmonium.questcompanion.core.domain.FillResult;
 import net.slopmonium.questcompanion.core.domain.FillState;

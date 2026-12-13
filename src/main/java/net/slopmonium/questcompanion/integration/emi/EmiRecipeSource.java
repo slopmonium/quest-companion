@@ -13,6 +13,7 @@ import net.slopmonium.questcompanion.core.domain.StackInfo;
 import net.slopmonium.questcompanion.core.domain.StackRef;
 import net.slopmonium.questcompanion.core.port.RecipeSource;
 import net.minecraft.ChatFormatting;
+import net.slopmonium.questcompanion.core.util.LogThrottle;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
@@ -30,6 +31,7 @@ public final class EmiRecipeSource implements RecipeSource {
     private final EmiStackCatalog stacks;
     private final RecipeCardMapper cards;
     private final Logger log;
+    private final LogThrottle throttle = new LogThrottle(5, 60_000);
 
     EmiRecipeSource(EmiStackCatalog stacks, RecipeCardMapper cards, Logger log) {
         this.stacks = stacks;
@@ -112,7 +114,9 @@ public final class EmiRecipeSource implements RecipeSource {
                 result.add(cards.toCard(recipe));
             } catch (RuntimeException e) {
                 // A broken recipe plugin should cost one card, not the whole page.
-                log.warn("Skipping recipe {} that failed to lay out", recipe.getId(), e);
+                if (throttle.check(recipe.getCategory().getId() + "|" + e.getClass().getName()).log()) {
+                    log.warn("Skipping recipe {} that failed to lay out", recipe.getId(), e);
+                }
             }
         }
         return result;
