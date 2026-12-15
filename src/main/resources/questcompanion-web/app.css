@@ -198,6 +198,7 @@ body.focus .map-pane, body.focus .splitter { display: none; }
 .fill-target { font-size: 12px; color: var(--muted); }
 .fill-target b { color: var(--text); font-weight: 600; }
 .legend { display: flex; gap: 14px; font-size: 11px; color: var(--muted); }
+.lg-hint { font-style: italic; }
 .lg::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
 .lg.have::before { background: var(--have); }
 .lg.craftable::before { background: var(--craftable); }
@@ -227,25 +228,26 @@ body.focus .map-pane, body.focus .splitter { display: none; }
 .slot { position: absolute; cursor: pointer; border-radius: 2px; }
 .slot:hover { background: rgba(255, 255, 255, .3); outline: 2px solid var(--accent); z-index: 1; }
 /* EMI-style availability tints on input slots */
-.slot.missing { background: rgba(255, 40, 40, .38); }
-.slot.craftable { background: rgba(40, 110, 255, .38); }
-.slot.missing:hover, .slot.craftable:hover { outline: 2px solid var(--accent); }
+/* Availability highlights show only while that recipe's Fill button is hovered or focused, like EMI's "+" button.
+   :hover also matches the disabled (greyed-out) button, which is when "what's missing?" matters most. */
+.card:has(.fill-btn:hover, .fill-btn:focus-visible) .slot.missing { background: rgba(255, 40, 40, .38); }
+.card:has(.fill-btn:hover, .fill-btn:focus-visible) .slot.craftable { background: rgba(40, 110, 255, .38); }
 
 .ings { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 14px; padding: 10px 12px; border-top: 1px solid var(--line); }
 .ing-title { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 4px; }
 .ing { display: flex; align-items: center; gap: 8px; padding: 3px 6px; border-radius: 6px; cursor: pointer; border-left: 3px solid transparent; }
 .ing:hover { background: rgba(255, 255, 255, .05); }
-.ing.have { border-left-color: var(--have); }
-.ing.craftable { border-left-color: var(--craftable); }
-.ing.missing { border-left-color: var(--missing); }
+.card:has(.fill-btn:hover, .fill-btn:focus-visible) .ing.have { border-left-color: var(--have); }
+.card:has(.fill-btn:hover, .fill-btn:focus-visible) .ing.craftable { border-left-color: var(--craftable); }
+.card:has(.fill-btn:hover, .fill-btn:focus-visible) .ing.missing { border-left-color: var(--missing); }
 .ing-icon { width: 24px; height: 24px; flex: none; }
 .ing-icon img { width: 24px; height: 24px; }
 .ing-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ing-alt { font-size: 11px; color: var(--muted); }
 .ing-amt { font: 12px var(--mono); color: var(--muted); }
 .ing-chance { font: 11px var(--mono); color: var(--accent); }
-.ing-state { font-size: 10px; padding: 1px 6px; border-radius: 8px; white-space: nowrap; }
-.ing-state:empty { display: none; }
+.ing-state { display: none; font-size: 10px; padding: 1px 6px; border-radius: 8px; white-space: nowrap; }
+.card:has(.fill-btn:hover, .fill-btn:focus-visible) .ing-state:not(:empty) { display: inline; }
 .ing.have .ing-state { background: rgba(76, 175, 80, .18); color: #8fd391; }
 .ing.craftable .ing-state { background: rgba(63, 143, 224, .2); color: #8cbcf0; }
 .ing.missing .ing-state { background: rgba(224, 80, 74, .2); color: #f09a95; }
