@@ -481,6 +481,7 @@
           el("span", { class: "spacer" }),
           el("span", { id: "fill-target", class: "fill-target" })),
         el("div", { class: "legend" },
+          el("span", { class: "lg-hint", text: "Hover Fill to see:" }),
           el("span", { class: "lg have", text: "In storage" }),
           el("span", { class: "lg craftable", text: "Will be crafted" }),
           el("span", { class: "lg missing", text: "Missing" })));

@@ -19,15 +19,16 @@ are LDLib-drawn pages like *Multiblock Info*. Keep clicking ingredients to go de
 back. Filter by category, zoom recipes from 100% to 400%, or press **Focus** to hide the map and give recipes the
 whole screen.
 
-**See what you have, like EMI does from a crafting screen.** Every input is marked:
+**See what you have, like EMI does from a crafting screen.** Hover a recipe's **Fill** button (even a greyed-out
+one) and every input is marked:
 
 - green: you have it (inventory, plus the open terminal's storage)
 - blue: the open AE2 network will auto-craft it
 - red: missing
 
-The same colours tint the slots in the recipe picture.
+The same colours tint the slots in the recipe picture. They stay hidden otherwise, so recipes are easy to read.
 
-![Recipes for Steel Ingot with availability](docs/screenshots/recipes.png)
+![Hovering Fill on a crafting recipe shows two nuggets will be auto-crafted](docs/screenshots/recipes.png)
 
 ![Focus mode, filtered to the Macerator category](docs/screenshots/recipes-focus.png)
 
